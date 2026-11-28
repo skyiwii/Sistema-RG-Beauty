@@ -75,5 +75,21 @@
             </tbody>
         </table>
     </div>
+
+        {% if categorias.paginator.num_pages > 1 %}
+    <nav class="table-pagination" aria-label="Paginación de categorías">
+        {% if categorias.has_previous %}
+        <a class="button button-secondary" data-live-page href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ categorias.previous_page_number }}">Anterior</a>
+        {% endif %}
+
+        <span>Página {{ categorias.number }} de {{ categorias.paginator.num_pages }}</span>
+
+        {% if categorias.has_next %}
+        <a class="button button-secondary" data-live-page href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ categorias.next_page_number }}">Siguiente</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+
+    
 </section>
 {% endblock %}

@@ -220,8 +220,16 @@ class ProductoForm(forms.ModelForm):
             "sku": forms.TextInput(attrs={"class": "form-control", "maxlength": "50", "required": True}),
             "nombre": forms.TextInput(attrs={"class": "form-control", "maxlength": "150", "required": True}),
             "descripcion": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
-            "categoria": forms.Select(attrs={"class": "form-control", "required": True}),
-            "marca": forms.Select(attrs={"class": "form-control", "required": True}),
+            "categoria": forms.Select(attrs={
+                "class": "form-control",
+                "required": True,
+                "data-search-select": "",
+            }),
+            "marca": forms.Select(attrs={
+                "class": "form-control",
+                "required": True,
+                "data-search-select": "",
+            }),
         }
 
     def __init__(self, *args, **kwargs):
@@ -368,7 +376,11 @@ class BaseStockForm(forms.Form):
     producto = forms.ModelChoiceField(
         label="Producto",
         queryset=Producto.objects.none(),
-        widget=forms.Select(attrs={"class": "form-control", "required": True}),
+        widget=forms.Select(attrs={
+            "class": "form-control",
+            "required": True,
+            "data-search-select": "",
+        }),
     )
     motivo = forms.CharField(
         label="Motivo",
@@ -403,6 +415,22 @@ class MovimientoStockForm(BaseStockForm):
         queryset=TipoMovimiento.objects.none(),
         widget=forms.Select(attrs={"class": "form-control", "required": True}),
     )
+
+
+    fecha = forms.DateTimeField(
+        label="Fecha y hora del movimiento",
+        required=True,
+        input_formats=["%Y-%m-%dT%H:%M"],
+        widget=forms.DateTimeInput(
+            format="%Y-%m-%dT%H:%M",
+            attrs={
+                "class": "form-control",
+                "type": "datetime-local",
+            },
+        ),
+    )
+
+
     cantidad = forms.IntegerField(
         label="Cantidad de unidades",
         min_value=1,
@@ -466,7 +494,10 @@ class HistorialFiltroForm(forms.Form):
         label="Producto",
         queryset=Producto.objects.order_by("nombre"),
         empty_label="Todos los productos",
-        widget=forms.Select(attrs={"class": "form-control"}),
+        widget=forms.Select(attrs={
+            "class": "form-control",
+            "data-search-select": "",
+        }),
     )
     tipo = forms.ChoiceField(
         required=False,
@@ -479,6 +510,16 @@ class HistorialFiltroForm(forms.Form):
         ),
         widget=forms.Select(attrs={"class": "form-control"}),
     )
+
+    motivo = forms.CharField(
+    required=False,
+    label="Motivo",
+    widget=forms.TextInput(attrs={
+        "class": "form-control",
+        "placeholder": "Buscar por motivo..."
+    }),
+    )
+
     desde = forms.DateField(
         required=False,
         label="Desde",

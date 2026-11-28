@@ -1,7 +1,10 @@
+
 /* ========================================
    PANTALLA: HISTORIAL DE MOVIMIENTOS
    Estilos exclusivos del historial
 ======================================== */
+
+/* Filtros */
 
 .history-filters-panel {
     margin-top: 20px;
@@ -10,10 +13,8 @@
 .history-filters {
     display: grid;
     grid-template-columns:
-        minmax(180px, 2fr)
-        minmax(170px, 1fr)
-        minmax(140px, 1fr)
-        minmax(140px, 1fr);
+        minmax(170px, 2fr)
+        repeat(4, minmax(130px, 1fr));
     gap: 16px;
     margin-top: 24px;
 }
@@ -36,6 +37,8 @@
     font-size: 12px;
 }
 
+/* Tabla de movimientos */
+
 .history-table-panel {
     margin-top: 20px;
 }
@@ -48,6 +51,44 @@
 .history-filters-panel h2 {
     margin: 0;
 }
+
+/* Indicadores de tipo de movimiento */
+
+.movement-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.movement-entry {
+    background: #e7f6ec;
+    color: #217a45;
+}
+
+.movement-exit {
+    background: #fce9e8;
+    color: #b42318;
+}
+
+.movement-adjustment {
+    background: #f5efe5;
+    color: #8b7045;
+}
+
+/* Usuario responsable */
+
+.history-user {
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 650;
+}
+
+/* Paginación */
 
 .history-table-panel .table-pagination {
     display: flex;
@@ -62,14 +103,27 @@
     font-size: 12px;
 }
 
+/* Adaptación a pantallas medianas */
+
 @media (max-width: 1000px) {
     .history-filters {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
+/* Adaptación a móviles */
+
 @media (max-width: 560px) {
     .history-filters {
         grid-template-columns: 1fr;
+    }
+
+    .history-filters .filter-actions {
+        flex-wrap: wrap;
+    }
+
+    .history-table-panel .table-pagination {
+        justify-content: center;
+        flex-wrap: wrap;
     }
 }

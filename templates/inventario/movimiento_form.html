@@ -45,7 +45,10 @@
 
 <section class="panel movement-form-panel">
     <h2>Datos del movimiento</h2>
-    <p class="panel-subtitle">La fecha y el responsable se registran automáticamente al guardar.</p>
+    <p class="panel-subtitle">
+        Indica cuándo ocurrió el movimiento. El sistema registrará automáticamente
+        la fecha de ingreso y el responsable que realizó el registro.
+    </p>
     {% if not configuracion_lista %}
     <div class="message error">Falta configurar un inventario activo, los tipos de movimiento o productos activos. Ejecuta <code>python manage.py seed_stock</code> y revisa el catálogo de productos.</div>
     {% endif %}

@@ -1,0 +1,69 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 - Página no encontrada | RG Beauty</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #FAF8F7;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            color: #302C2C;
+        }
+
+        .error-container {
+            text-align: center;
+            padding: 30px;
+        }
+
+        h1 {
+            margin: 0;
+            color: #AD737D;
+            font-size: 80px;
+        }
+
+        p {
+            margin: 8px 0 25px;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        a {
+            display: inline-block;
+            padding: 12px 22px;
+            border-radius: 9px;
+            background: #C98F96;
+            color: white;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 650;
+        }
+
+        a:hover {
+            background: #AD737D;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="error-container">
+        <h1>404</h1>
+        <p>Página no encontrada</p>
+
+        <a href="{% url 'login' %}">
+            Iniciar sesión
+        </a>
+    </main>
+</body>
+</html>

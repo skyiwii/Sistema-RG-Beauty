@@ -75,5 +75,20 @@
             </tbody>
         </table>
     </div>
+
+    {% if marcas.paginator.num_pages > 1 %}
+    <nav class="table-pagination" aria-label="Paginación de marcas">
+        {% if marcas.has_previous %}
+        <a class="button button-secondary" data-live-page href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ marcas.previous_page_number }}">Anterior</a>
+        {% endif %}
+
+        <span>Página {{ marcas.number }} de {{ marcas.paginator.num_pages }}</span>
+
+        {% if marcas.has_next %}
+        <a class="button button-secondary" data-live-page href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ marcas.next_page_number }}">Siguiente</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+
 </section>
 {% endblock %}

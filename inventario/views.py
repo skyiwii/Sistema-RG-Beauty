@@ -179,29 +179,32 @@ def dashboard(request):
                 ).order_by("-movimiento__fecha", "-movimiento__id_movimiento", "-id_detalle_movimiento")[:5]
             )
 
-            # Rango temporal: año/mes seleccionados o, por defecto, mes actual + cinco siguientes.
+            # Rango temporal: mes seleccionado o año completo.
             if mes_filtro:
-                inicio_periodo = timezone.make_aware(datetime(anio_filtro, mes_filtro, 1))
+                inicio_periodo = timezone.make_aware(
+                    datetime(anio_filtro, mes_filtro, 1)
+                )
+
                 if mes_filtro == 12:
-                    fin_periodo = timezone.make_aware(datetime(anio_filtro + 1, 1, 1))
+                    fin_periodo = timezone.make_aware(
+                        datetime(anio_filtro + 1, 1, 1)
+                    )
                 else:
-                    fin_periodo = timezone.make_aware(datetime(anio_filtro, mes_filtro + 1, 1))
+                    fin_periodo = timezone.make_aware(
+                        datetime(anio_filtro, mes_filtro + 1, 1)
+                    )
+
                 meses = [(anio_filtro, mes_filtro)]
-            elif request.GET.get("anio"):
-                inicio_periodo = timezone.make_aware(datetime(anio_filtro, 1, 1))
-                fin_periodo = timezone.make_aware(datetime(anio_filtro + 1, 1, 1))
-                meses = [(anio_filtro, mes) for mes in range(1, 13)]
+
             else:
-                meses = []
-                for desplazamiento in range(6):
-                    indice_mes = fecha_actual.month - 1 + desplazamiento
-                    anio = fecha_actual.year + indice_mes // 12
-                    mes = indice_mes % 12 + 1
-                    meses.append((anio, mes))
-                inicio_periodo = timezone.make_aware(datetime(meses[0][0], meses[0][1], 1))
-                ultimo_anio, ultimo_mes = meses[-1]
-                fin_periodo = (timezone.make_aware(datetime(ultimo_anio + 1, 1, 1)) if ultimo_mes == 12
-                               else timezone.make_aware(datetime(ultimo_anio, ultimo_mes + 1, 1)))
+                meses = [(anio_filtro, mes) for mes in range(1, 13)]
+
+                inicio_periodo = timezone.make_aware(
+                    datetime(anio_filtro, 1, 1)
+                )
+                fin_periodo = timezone.make_aware(
+                    datetime(anio_filtro + 1, 1, 1)
+                )
 
             base_detalles = DetalleMovimiento.objects.select_related(
                 "producto", "movimiento__tipo_movimiento"
@@ -890,12 +893,20 @@ def categorias_lista(request):
     elif estado == "inactivo":
         categorias = categorias.filter(activo=False)
 
+    filter_params = request.GET.copy()
+    filter_params.pop("page", None)
+
+    categorias = Paginator(
+        categorias.order_by("nombre"),
+        15,
+    ).get_page(request.GET.get("page", 1))
+
     return render(request, "inventario/categorias_lista.html", {
-        "categorias": categorias.order_by("nombre"),
+        "categorias": categorias,
         "buscar": buscar,
         "estado_seleccionado": estado,
+        "filter_query": filter_params.urlencode(),
     })
-
 
 @login_required
 def categoria_form(request, id_categoria=None):
@@ -982,10 +993,19 @@ def marcas_lista(request):
     elif estado == "inactivo":
         marcas = marcas.filter(activo=False)
 
+    filter_params = request.GET.copy()
+    filter_params.pop("page", None)
+
+    marcas = Paginator(
+        marcas.order_by("nombre"),
+        15,
+    ).get_page(request.GET.get("page", 1))
+
     return render(request, "inventario/marcas_lista.html", {
-        "marcas": marcas.order_by("nombre"),
+        "marcas": marcas,
         "buscar": buscar,
         "estado_seleccionado": estado,
+        "filter_query": filter_params.urlencode(),
     })
 
 
@@ -1194,6 +1214,7 @@ def movimiento_form(request):
                     cantidad=form.cleaned_data["cantidad"],
                     motivo=form.cleaned_data["motivo"],
                     observacion=form.cleaned_data["observacion"],
+                    fecha=form.cleaned_data["fecha"],
                     usuario=request.user,
                 )
             except MovimientoStockError as exc:
@@ -1218,7 +1239,9 @@ def movimiento_form(request):
                 )
                 return redirect("inventario:movimiento_form")
     else:
-        initial = {}
+        initial = {
+            "fecha": timezone.localtime().strftime("%Y-%m-%dT%H:%M"),
+        }
         producto_id = request.GET.get("producto", "").strip()
         if producto_id.isdigit():
             initial["producto"] = producto_id
@@ -1309,6 +1332,7 @@ def movimientos_historial(request):
             movimientos = MovimientoInventario.objects.all()
             producto = form.cleaned_data["producto"]
             tipo = form.cleaned_data["tipo"]
+            motivo = form.cleaned_data["motivo"]
             desde = form.cleaned_data["desde"]
             hasta = form.cleaned_data["hasta"]
 
@@ -1316,10 +1340,19 @@ def movimientos_historial(request):
                 movimientos = movimientos.filter(detalles__producto=producto)
             if tipo:
                 movimientos = movimientos.filter(tipo_movimiento__nombre=tipo)
+            if motivo:
+                movimientos = movimientos.filter(motivo__icontains=motivo)
             if desde:
-                movimientos = movimientos.filter(fecha__date__gte=desde)
+                fecha_desde = timezone.make_aware(
+                    datetime.combine(desde, datetime.min.time())
+                )
+                movimientos = movimientos.filter(fecha__gte=fecha_desde)
+
             if hasta:
-                movimientos = movimientos.filter(fecha__date__lte=hasta)
+                fecha_hasta = timezone.make_aware(
+                    datetime.combine(hasta + timedelta(days=1), datetime.min.time())
+                )
+                movimientos = movimientos.filter(fecha__lt=fecha_hasta)
             movimientos = movimientos.distinct()
 
             total_movimientos = movimientos.count()
@@ -1336,11 +1369,11 @@ def movimientos_historial(request):
                 "movimiento__tipo_movimiento",
                 "movimiento__usuario",
             ).order_by(
-                "-movimiento__fecha",
+                "-movimiento__fecha_registro",
                 "-movimiento__id_movimiento",
                 "-id_detalle_movimiento",
             )
-            page_obj = Paginator(detalles, 25).get_page(request.GET.get("page", 1))
+            page_obj = Paginator(detalles, 15).get_page(request.GET.get("page", 1))
     except DatabaseError:
         logger.exception("Error consultando el historial de movimientos")
         error = (

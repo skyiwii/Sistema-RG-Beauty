@@ -50,24 +50,33 @@ uso diario ni que use Django Admin.
 
 4. INICIAR LA APLICACION
 ------------------------
-Ejecuta:
+Una vez configurada la base de datos y ejecutadas las migraciones, inicia
+la aplicacion con:
 
     python manage.py runserver
 
 Abre http://127.0.0.1:8000/ en el navegador. Deten el servidor con Ctrl+C.
-Para volver a iniciar el sistema otro dia, basta con iniciar MySQL y ejecutar
-runserver desde la carpeta del proyecto.
+
+Para volver a iniciar el sistema otro dia, basta con iniciar MySQL y
+ejecutar runserver desde la carpeta del proyecto.
 
 Si el codigo recibido incluye nuevas migraciones, aplica primero:
 
     python manage.py migrate
 
-Para cargar datos de muestra para una presentacion, ejecuta:
+CARGAR DATOS DE EJEMPLO (OPCIONAL)
+----------------------------------
+Para disponer de registros de demostracion durante las pruebas o
+presentaciones, ejecuta:
 
     python manage.py cargar_datos_ejemplo
 
-El comando crea tres categorias, tres marcas y tres productos. Puede repetirse
-sin duplicar esos registros.
+Este comando crea categorias, marcas y productos ficticios para probar
+el modulo de inventario. Utiliza get_or_create para evitar duplicar
+los registros cuando se ejecuta nuevamente.
+
+No es obligatorio ejecutarlo para iniciar la aplicacion. Puede utilizarse
+en instalaciones de desarrollo o demostracion.
 
 5. IMAGENES DE PRODUCTOS
 ------------------------

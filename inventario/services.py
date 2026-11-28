@@ -78,6 +78,7 @@ def registrar_movimiento_stock(
     cantidad: int,
     motivo: str,
     observacion: str,
+    fecha=None,
     usuario: AbstractUser,
 ) -> ResultadoMovimiento:
     _validar_tipo_y_cantidad(tipo, cantidad)
@@ -131,7 +132,7 @@ def registrar_movimiento_stock(
         usuario=usuario,
         usuario_nombre_historico=usuario.get_username(),
         tipo_movimiento=tipo_movimiento,
-        fecha=timezone.now(),
+        fecha=fecha or timezone.now(),
         motivo=motivo,
         observacion=observacion or None,
     )

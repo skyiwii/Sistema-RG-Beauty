@@ -73,7 +73,8 @@
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>Fecha y hora</th>
+                    <th>Fecha del movimiento</th>
+                    <th>Registrado el</th>
                     <th>Producto</th>
                     <th>Tipo</th>
                     <th>Cambio de stock</th>
@@ -85,19 +86,32 @@
                 {% for detalle in page_obj %}
                 <tr>
                     <td>{{ detalle.movimiento.fecha|date:"d/m/Y H:i" }}</td>
+                    <td>{{ detalle.movimiento.fecha_registro|date:"d/m/Y H:i" }}</td>
                     <td>{{ detalle.producto.nombre }} <small>({{ detalle.producto.sku }})</small></td>
-                    <td>{{ detalle.movimiento.tipo_movimiento.nombre }}</td>
+                    <td>
+                        {% if detalle.movimiento.tipo_movimiento.nombre == "Entrada" %}
+                            <span class="movement-badge movement-entry">Entrada</span>
+                        {% elif detalle.movimiento.tipo_movimiento.nombre == "Salida" %}
+                            <span class="movement-badge movement-exit">Salida</span>
+                        {% else %}
+                            <span class="movement-badge movement-adjustment">Ajuste</span>
+                        {% endif %}
+                    </td>
                     <td>
                         {% if detalle.movimiento.tipo_movimiento.nombre == "Entrada" %}+{{ detalle.cantidad }}
                         {% elif detalle.movimiento.tipo_movimiento.nombre == "Salida" %}-{{ detalle.cantidad }}
                         {% else %}{{ detalle.stock_anterior }} → {{ detalle.stock_nuevo }}{% endif %}
                     </td>
                     <td>{{ detalle.movimiento.motivo }}</td>
-                    <td>{{ detalle.movimiento.usuario_nombre_historico|default:detalle.movimiento.usuario.username }}</td>
+                    <td>
+                        <strong class="history-user">
+                            {{ detalle.movimiento.usuario_nombre_historico|default:detalle.movimiento.usuario.username }}
+                        </strong>
+                    </td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="6">
+                    <td colspan="7">
                         <div class="empty-state">
                             <strong>No hay movimientos para mostrar</strong>
                             <p>No se encontraron movimientos para los filtros seleccionados.</p>

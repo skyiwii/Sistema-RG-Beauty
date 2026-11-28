@@ -208,6 +208,7 @@ class MovimientoInventario(models.Model):
         related_name="movimientos",
     )
     fecha = models.DateTimeField()
+    fecha_registro = models.DateTimeField(auto_now_add=True)
     motivo = models.CharField(max_length=255)
     observacion = models.TextField(blank=True, null=True)
 

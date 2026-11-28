@@ -1,18 +1,28 @@
 
 :root {
-    --pink: #c47a9e;
-    --pink-dark: #a95f83;
-    --pink-light: #f8eaf1;
-    --pink-soft: #fcf5f8;
+    /* Identidad corporativa RG Beauty */
+    --pink: #C98F96;
+    --pink-dark: #AD737D;
+    --pink-light: #F7E9EA;
+    --pink-soft: #FBF5F3;
+
+    --beige: #E5D9CA;
+    --sage: #B9C9AE;
+
+    /* Interfaz */
     --sidebar: #ffffff;
-    --background: #faf8f9;
+    --background: #FAF8F7;
     --surface: #ffffff;
-    --text: #302832;
-    --muted: #928791;
-    --border: #eee7ec;
-    --success: #4b9876;
-    --warning: #d69a42;
-    --danger: #c75e70;
+
+    --text: #302C2C;
+    --muted: #92858A;
+    --border: #EEE5E5;
+
+    /* Estados */
+    --success: #628C70;
+    --warning: #D69A42;
+    --danger: #BC535B;
+
     --shadow: 0 4px 18px rgba(70, 35, 55, 0.045);
 }
 
@@ -41,6 +51,8 @@ textarea {
     font: inherit;
 }
 
+/* Estructura principal */
+
 .app-layout {
     min-height: 100vh;
 }
@@ -56,6 +68,15 @@ textarea {
     background: var(--sidebar);
     border-right: 1px solid var(--border);
 }
+
+.main-area {
+    min-height: 100vh;
+    margin-left: 250px;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Marca */
 
 .brand {
     display: flex;
@@ -95,6 +116,8 @@ textarea {
     letter-spacing: 1.8px;
 }
 
+/* Navegación lateral */
+
 .sidebar-section-label {
     padding: 0 11px;
     margin-bottom: 12px;
@@ -114,12 +137,12 @@ textarea {
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 45px;
+    min-height: 46px;
     padding: 0 12px;
-    border-radius: 10px;
+    border-radius: 11px;
     color: #786d78;
     font-weight: 500;
-    transition: background 0.18s ease, color 0.18s ease;
+    transition: background 0.2s ease, color 0.2s ease;
 }
 
 .nav-link:hover {
@@ -137,22 +160,25 @@ textarea {
     display: grid;
     place-items: center;
     width: 22px;
+    color: inherit;
     font-size: 21px;
     line-height: 1;
 }
+
+/* Información inferior del sidebar */
 
 .sidebar-bottom {
     margin-top: auto;
 }
 
-.support-card {
+.sidebar-info {
     padding: 16px 14px;
     border: 1px solid #f1dfe8;
     border-radius: 13px;
     background: var(--pink-soft);
 }
 
-.support-icon {
+.sidebar-info-icon {
     display: grid;
     place-items: center;
     width: 30px;
@@ -164,21 +190,15 @@ textarea {
     font-size: 18px;
 }
 
-.support-card strong {
+.sidebar-info strong {
     display: block;
     font-size: 13px;
 }
 
-.support-card p {
-    margin: 5px 0 10px;
+.sidebar-info p {
+    margin: 5px 0 0;
     color: var(--muted);
     font-size: 12px;
-}
-
-.support-card a {
-    color: var(--pink-dark);
-    font-size: 12px;
-    font-weight: 650;
 }
 
 .sidebar-footer {
@@ -197,12 +217,7 @@ textarea {
     background: var(--success);
 }
 
-.main-area {
-    min-height: 100vh;
-    margin-left: 250px;
-    display: flex;
-    flex-direction: column;
-}
+/* Barra superior */
 
 .topbar {
     position: sticky;
@@ -238,7 +253,7 @@ textarea {
 .topbar-user {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 14px;
 }
 
 .user-avatar {
@@ -269,6 +284,31 @@ textarea {
     color: var(--muted);
     font-size: 11px;
 }
+
+.account-link {
+    color: var(--pink-dark);
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.logout-button {
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.logout-button:hover {
+    background: var(--pink-soft);
+    border-color: var(--pink);
+}
+
+/* Contenido de páginas */
 
 .page-content {
     width: 100%;
@@ -303,6 +343,8 @@ textarea {
     font-size: 16px;
     font-weight: 700;
 }
+
+/* Paneles y tarjetas */
 
 .panel {
     padding: 22px;
@@ -370,6 +412,8 @@ textarea {
     gap: 18px;
 }
 
+/* Acciones */
+
 .action-list {
     display: grid;
     gap: 10px;
@@ -408,6 +452,8 @@ textarea {
     font-size: 18px;
 }
 
+/* Tablas */
+
 .table-wrapper {
     width: 100%;
     overflow-x: auto;
@@ -438,6 +484,10 @@ textarea {
 
 .data-table td.actions-cell {
     white-space: normal;
+}
+
+.data-table tbody tr:last-child td {
+    border-bottom: none;
 }
 
 .actions-cell .row-actions {
@@ -493,15 +543,13 @@ textarea {
     white-space: normal;
 }
 
-.data-table tbody tr:last-child td {
-    border-bottom: none;
-}
-
 .empty-state {
     padding: 35px 18px;
     color: var(--muted);
     text-align: center;
 }
+
+/* Botones */
 
 .button {
     display: inline-flex;
@@ -533,6 +581,8 @@ textarea {
     color: var(--text);
 }
 
+/* Formularios */
+
 .form-group {
     display: flex;
     flex-direction: column;
@@ -562,8 +612,43 @@ textarea {
 .form-group select:focus,
 .form-group textarea:focus {
     border-color: var(--pink);
-    box-shadow: 0 0 0 3px rgba(196, 122, 158, 0.12);
+    box-shadow: 0 0 0 3px rgba(201, 143, 150, 0.16);
 }
+
+/* Mensajes */
+
+.messages-container {
+    margin-bottom: 18px;
+}
+
+.message {
+    padding: 12px 15px;
+    margin: 0 0 10px;
+    border-radius: 8px;
+    background: var(--pink-light);
+    color: #713653;
+}
+
+.message:last-child {
+    margin-bottom: 0;
+}
+
+.message.success {
+    background: #e7f6ec;
+    color: #217a45;
+}
+
+.message.error {
+    background: #fce9e8;
+    color: #b42318;
+}
+
+.message.info {
+    background: #eaf2ff;
+    color: #174ea6;
+}
+
+/* Pie de página */
 
 .page-footer {
     display: flex;
@@ -571,9 +656,12 @@ textarea {
     gap: 15px;
     padding: 17px 34px;
     border-top: 1px solid var(--border);
+    background: #fff;
     color: var(--muted);
     font-size: 11px;
 }
+
+/* Adaptación a pantallas medianas */
 
 @media (max-width: 1100px) {
     .stats-grid {
@@ -584,6 +672,8 @@ textarea {
         grid-template-columns: 1fr;
     }
 }
+
+/* Adaptación a móviles */
 
 @media (max-width: 760px) {
     .sidebar {
@@ -599,7 +689,8 @@ textarea {
     }
 
     .sidebar-section-label,
-    .sidebar-bottom {
+    .sidebar-bottom,
+    .sidebar-info {
         display: none;
     }
 
@@ -668,44 +759,16 @@ textarea {
     }
 }
 
+@media (max-width: 600px) {
+    .logout-button {
+        padding: 8px;
+        font-size: 11px;
+    }
 
-
-.sidebar-info {
-    padding: 16px 14px;
-    border: 1px solid #f1dfe8;
-    border-radius: 13px;
-    background: var(--pink-soft);
-}
-
-.sidebar-info-icon {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    margin-bottom: 12px;
-    border-radius: 9px;
-    background: #f2dbe6;
-    color: var(--pink-dark);
-    font-size: 18px;
-}
-
-.sidebar-info strong {
-    display: block;
-    font-size: 13px;
-}
-
-.sidebar-info p {
-    margin: 5px 0 0;
-    color: var(--muted);
-    font-size: 12px;
-}
-
-@media (max-width: 760px) {
-    .sidebar-info {
+    .account-link {
         display: none;
     }
 }
-
 
 @media (max-width: 380px) {
     .nav-link {
@@ -718,77 +781,5 @@ textarea {
 
     .stats-grid {
         grid-template-columns: 1fr;
-    }
-}
-
-
-.logout-button {
-    padding: 9px 12px;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    background: var(--surface);
-    color: var(--text);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.2s, border-color 0.2s;
-}
-
-.logout-button:hover {
-    background: var(--pink-soft);
-    border-color: var(--pink);
-}
-
-.topbar-user {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-
-.account-link {
-    color: var(--pink-dark);
-    font-size: 12px;
-    font-weight: 650;
-}
-
-.messages-container {
-    margin-bottom: 18px;
-}
-
-.message {
-    padding: 12px 15px;
-    margin: 0 0 10px;
-    border-radius: 8px;
-    background: var(--pink-light);
-    color: #713653;
-}
-
-.message:last-child {
-    margin-bottom: 0;
-}
-
-.message.success {
-    background: #e7f6ec;
-    color: #217a45;
-}
-
-.message.error {
-    background: #fce9e8;
-    color: #b42318;
-}
-
-.message.info {
-    background: #eaf2ff;
-    color: #174ea6;
-}
-
-@media (max-width: 600px) {
-    .logout-button {
-        padding: 8px;
-        font-size: 11px;
-    }
-
-    .account-link {
-        display: none;
     }
 }
