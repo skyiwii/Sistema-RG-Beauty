@@ -13,6 +13,9 @@ db.sqlite3
 db.sqlite3-journal
 media/
 
+# Archivos estáticos generados por collectstatic
+staticfiles/
+
 # Variables de entorno y secretos
 .env
 .env.*
@@ -28,3 +31,4 @@ Thumbs.db
 
 # Archivos temporales
 *.log
+
