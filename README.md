@@ -306,6 +306,17 @@ Si aparece un error, revisar:
 
 ### 7.3. Ejecutar el servidor de desarrollo
 
+Como el proyecto usa el almacenamiento de manifiesto de WhiteNoise, primero
+genera o actualiza los archivos estáticos:
+
+```cmd
+python manage.py collectstatic --noinput
+```
+
+Repite este paso cuando cambien los archivos de `static/`.
+
+Luego ejecuta:
+
 ```cmd
 python manage.py runserver
 ```
@@ -327,17 +338,24 @@ Para preparar una demostración con datos de catálogo, se puede ejecutar `pytho
 
 La clienta recibe sus credenciales y usa la aplicación normalmente; no ejecuta comandos ni necesita acceder a `/admin/`. Desde **Equipo y permisos** puede crear cuentas, asignar los roles Administradora o Asistenta y desactivarlas. Las asistentes pueden consultar el catálogo y las existencias y registrar entradas y salidas; no pueden ajustar el inventario, modificar productos ni consultar auditorías. La sección `/admin/` se reserva para mantenimiento técnico autorizado.
 
-### 7.5. API de consulta de stock bajo
+### 7.5. API de consulta de inventario
 
-La aplicación ofrece una ruta JSON de solo lectura para consultar los productos con stock bajo o agotado:
+La API es de solo lectura y usa JSON. Sus endpoints versionados son:
 
-```text
-GET /api/inventario/stock-bajo/
-```
+| Método y ruta | Propósito | Parámetros de consulta |
+|---|---|---|
+| `GET /api/v1/productos/` | Lista productos activos con categoría, marca y precio vigente. | `buscar`, `categoria`, `marca`, `page`, `page_size` |
+| `GET /api/v1/productos/<id>/` | Consulta un producto y sus existencias por bodega. | Ninguno |
+| `GET /api/v1/inventario/existencias/` | Lista existencias con producto, bodega, cantidad, estado y fecha de actualización. | `estado` (`bajo`, `agotado`, `disponible`), `inventario`, `producto`, `page`, `page_size` |
+| `GET /api/v1/inventario/stock-bajo/` | Lista existencias bajo el umbral o agotadas, con detalles de producto. | `page`, `page_size` |
 
-Requiere una sesión iniciada y el permiso `inventario.view_stock`. La respuesta contiene el umbral, la cantidad de resultados y, para cada existencia, SKU, nombre, categoría, marca, bodega, cantidad y estado (`bajo` o `agotado`). Las existencias de productos o inventarios inactivos no se incluyen. Esta ruta no envía correos ni modifica datos.
+Las listas están paginadas: `page` empieza en 1 y `page_size` acepta valores entre 1 y 100 (predeterminado: 25). Las respuestas incluyen `count`, información de la página y `results`. El endpoint de stock bajo también incluye `threshold`. Los productos e inventarios inactivos no se exponen.
 
-Las respuestas de error usan JSON: `401` si falta autenticación, `403` si falta el permiso y `503` si ocurre un error al consultar la base de datos.
+Para consultar se requiere una sesión iniciada y el permiso correspondiente (`inventario.view_producto` o `inventario.view_stock`). Un servicio externo puede autenticarse con un token Bearer compartido. Para habilitarlo, genera un secreto con `python -c "import secrets; print(secrets.token_urlsafe(32))"` y guárdalo como `INVENTORY_API_TOKEN` en `.env`; envíalo en el encabezado `Authorization: Bearer <token>`. Mantén ese token secreto y usa HTTPS al exponer el sistema fuera del equipo local. Las respuestas incluyen `Cache-Control: no-store`.
+
+Los errores usan JSON: `400` para filtros o paginación inválidos, `401` si falta autenticación, `403` si la cuenta no tiene permiso, `404` para un producto o página inexistente y `503` si no se puede consultar la base de datos. Los endpoints no permiten crear, editar ni borrar registros.
+
+Se conserva `GET /api/inventario/stock-bajo/` como ruta de compatibilidad para consumidores existentes. La API y la tabla de alertas de Inicio comparten la misma consulta de existencias; el aviso por correo sigue siendo un envío interno al cruzar el umbral, no una petición HTTP a la propia API.
 
 ---
 
@@ -353,6 +371,9 @@ Sistema-RG-Beauty/
 │   └── ...
 ├── inventario/
 │   ├── models.py
+│   ├── api.py
+│   ├── api_urls.py
+│   ├── serializers.py
 │   ├── views.py
 │   ├── ...
 ├── templates/
@@ -382,6 +403,9 @@ Esta representación muestra la organización principal; pueden existir archivos
 |---|---|
 | `config/` | Configuración general del proyecto Django, URL principales y otros componentes de configuración. |
 | `inventario/` | Aplicación Django correspondiente al módulo de inventario. |
+| `inventario/api.py` | Vistas, autenticación y lógica de los endpoints de consulta de la API. |
+| `inventario/api_urls.py` | Rutas versionadas de la API de inventario. |
+| `inventario/serializers.py` | Conversión de productos y existencias del modelo Django a datos JSON. |
 | `templates/` | Plantillas HTML utilizadas para presentar las páginas y componentes de la interfaz. |
 | `templates/components/` | Componentes de interfaz reutilizables. |
 | `templates/registration/` | Plantillas relacionadas con las vistas de autenticación, según las URL y vistas configuradas. |

@@ -50,8 +50,14 @@ uso diario ni que use Django Admin.
 
 4. INICIAR LA APLICACION
 ------------------------
-Una vez configurada la base de datos y ejecutadas las migraciones, inicia
-la aplicacion con:
+Una vez configurada la base de datos y ejecutadas las migraciones, genera los
+archivos estaticos requeridos por WhiteNoise:
+
+    python manage.py collectstatic --noinput
+
+Repite este paso si cambian los archivos de la carpeta static\.
+
+Luego inicia la aplicacion con:
 
     python manage.py runserver
 

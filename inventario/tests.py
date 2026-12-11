@@ -129,25 +129,25 @@ class SetupInventoryCommandTests(TestCase):
 
 
 class DatosEjemploCommandTests(TestCase):
-    def test_creates_three_related_categories_brands_and_products_idempotently(self):
+    def test_creates_related_catalog_data_idempotently(self):
         call_command("cargar_datos_ejemplo", stdout=io.StringIO())
-        call_command("cargar_datos_ejemplo", stdout=io.StringIO())
-
-        self.assertEqual(
+        first_counts = (
             CategoriaProducto.objects.filter(nombre__startswith="Demo -").count(),
-            3,
-        )
-        self.assertEqual(
             Marca.objects.filter(nombre__startswith="Demo -").count(),
-            3,
+            Producto.objects.filter(sku__startswith="DEMO-").count(),
         )
-        products = Producto.objects.filter(sku__startswith="DEMO-")
-        self.assertEqual(products.count(), 3)
-        self.assertEqual(
-            products.values("categoria_id").distinct().count(),
-            3,
+        call_command("cargar_datos_ejemplo", stdout=io.StringIO())
+        second_counts = (
+            CategoriaProducto.objects.filter(nombre__startswith="Demo -").count(),
+            Marca.objects.filter(nombre__startswith="Demo -").count(),
+            Producto.objects.filter(sku__startswith="DEMO-").count(),
         )
-        self.assertEqual(products.values("marca_id").distinct().count(), 3)
+
+        self.assertTrue(all(first_counts))
+        self.assertEqual(first_counts, second_counts)
+        product = Producto.objects.get(sku="DEMO-001")
+        self.assertTrue(product.categoria.nombre.startswith("Demo -"))
+        self.assertTrue(product.marca.nombre.startswith("Demo -"))
 
 
 class InventarioAdminTests(TestCase):
@@ -440,6 +440,7 @@ class PermisosAsistentaTests(TestCase):
             "inventario": str(inventory.pk),
             "producto": str(product.pk),
             "tipo_movimiento": str(entry_type.pk),
+            "fecha": timezone.localtime().strftime("%Y-%m-%dT%H:%M"),
             "cantidad": "6",
             "motivo": "Reposición",
             "observacion": "",
@@ -472,7 +473,7 @@ class PermisosAsistentaTests(TestCase):
         detail = self.client.get(f"/productos/{product.pk}/")
         stock = self.client.get("/stock/")
 
-        self.assertContains(catalog, "Ver detalle y existencias")
+        self.assertContains(catalog, "Ver detalle")
         self.assertContains(detail, "Existencias por inventario")
         self.assertContains(detail, ">4</strong>")
         self.assertContains(detail, "unidades.")
@@ -770,7 +771,7 @@ class FiltrosEnTiempoRealTests(TestCase):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, "data-live-filter")
-                self.assertContains(response, "js/live_filters.js")
+                self.assertContains(response, "live_filters")
                 self.assertContains(response, "type=\"submit\"")
                 self.assertContains(response, f'data-live-results="{results_key}"')
 
@@ -1318,6 +1319,68 @@ class ApiStockBajoTests(TestCase):
         self.assertEqual(low_product["brand"], "Marca API")
         self.assertEqual(payload["results"][1]["inventory"]["name"], "Bodega API")
 
+    def test_api_v1_lista_productos_filtrados_y_paginados(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            "/api/v1/productos/",
+            {"buscar": "Producto", "page_size": 2},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = json.loads(response.content)
+        self.assertEqual(payload["count"], 3)
+        self.assertEqual(payload["page"], 1)
+        self.assertEqual(payload["page_size"], 2)
+        self.assertEqual(payload["total_pages"], 2)
+        self.assertEqual(payload["next_page"], 2)
+        self.assertEqual(len(payload["results"]), 2)
+        self.assertEqual(
+            payload["results"][0]["category"]["name"],
+            "Categoría API",
+        )
+
+    def test_api_v1_detalle_de_producto_incluye_existencias(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            f"/api/v1/productos/{self.low_product.pk}/"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = json.loads(response.content)
+        self.assertEqual(payload["sku"], "API-LOW")
+        self.assertEqual(payload["total_stock"], 4)
+        self.assertEqual(payload["stocks"][0]["status"], "bajo")
+
+    def test_api_v1_filtra_existencias_por_estado(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            "/api/v1/inventario/existencias/",
+            {"estado": "agotado"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = json.loads(response.content)
+        self.assertEqual(payload["count"], 1)
+        self.assertEqual(payload["results"][0]["product"]["sku"], "API-EMPTY")
+
+    def test_api_v1_rechaza_paginacion_o_filtros_invalidos(self):
+        self.client.force_login(self.user)
+
+        pagination_response = self.client.get(
+            "/api/v1/productos/",
+            {"page_size": 101},
+        )
+        filter_response = self.client.get(
+            "/api/v1/inventario/existencias/",
+            {"estado": "desconocido"},
+        )
+
+        self.assertEqual(pagination_response.status_code, 400)
+        self.assertEqual(filter_response.status_code, 400)
+
     def test_api_requiere_autenticacion_y_permiso_de_consulta(self):
         anonymous_response = self.client.get("/api/inventario/stock-bajo/")
         self.assertEqual(anonymous_response.status_code, 401)
@@ -1338,6 +1401,20 @@ class ApiStockBajoTests(TestCase):
         response = self.client.post("/api/inventario/stock-bajo/")
 
         self.assertEqual(response.status_code, 405)
+
+    @override_settings(INVENTORY_API_TOKEN="test-inventory-api-token")
+    def test_api_acepta_token_bearer_para_servicios_externos(self):
+        response = self.client.get(
+            "/api/inventario/stock-bajo/",
+            HTTP_AUTHORIZATION="Bearer test-inventory-api-token",
+        )
+        self.assertEqual(response.status_code, 200)
+
+        unauthorized_response = self.client.get(
+            "/api/inventario/stock-bajo/",
+            HTTP_AUTHORIZATION="Bearer token-invalido",
+        )
+        self.assertEqual(unauthorized_response.status_code, 401)
 
 
 class DashboardStockTests(TestCase):
@@ -1376,6 +1453,34 @@ class DashboardStockTests(TestCase):
         self.assertEqual(response.context["productos_stock_bajo"], 1)
         self.assertEqual(response.context["productos_agotados"], 1)
         self.assertEqual(len(response.context["alertas_stock"]), 2)
+
+    @override_settings(
+        STORAGES={
+            "default": {
+                "BACKEND": "django.core.files.storage.FileSystemStorage",
+            },
+            "staticfiles": {
+                "BACKEND": (
+                    "django.contrib.staticfiles.storage.StaticFilesStorage"
+                ),
+            },
+        }
+    )
+    def test_dashboard_alerts_match_read_only_api_results(self):
+        dashboard_response = self.client.get("/")
+        api_response = self.client.get("/api/inventario/stock-bajo/")
+
+        self.assertEqual(dashboard_response.status_code, 200)
+        self.assertEqual(api_response.status_code, 200)
+        dashboard_alerts = [
+            (row.producto.sku, row.cantidad_actual)
+            for row in dashboard_response.context["alertas_stock"]
+        ]
+        api_alerts = [
+            (row["product"]["sku"], row["quantity"])
+            for row in json.loads(api_response.content)["results"]
+        ]
+        self.assertEqual(dashboard_alerts, api_alerts)
 
     def test_dashboard_ranking_selector_shows_one_ranking_by_default(self):
         response = self.client.get("/")

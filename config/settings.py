@@ -38,6 +38,7 @@ EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() == "true"
 EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "10"))
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER)
 LOW_STOCK_NOTIFICATION_EMAIL = os.getenv("LOW_STOCK_NOTIFICATION_EMAIL", "").strip()
+INVENTORY_API_TOKEN = os.getenv("INVENTORY_API_TOKEN", "").strip()
 
 
 # Application definition

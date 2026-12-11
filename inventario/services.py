@@ -18,6 +18,22 @@ MAX_STOCK = 2_147_483_647
 LOW_STOCK_THRESHOLD = 5
 
 
+def consultar_stock_bajo():
+    return (
+        Stock.objects.filter(
+            producto__activo=True,
+            inventario__activo=True,
+            cantidad_actual__lte=LOW_STOCK_THRESHOLD,
+        )
+        .select_related("producto__categoria", "producto__marca", "inventario")
+        .order_by(
+            "cantidad_actual",
+            "producto__nombre",
+            "inventario__nombre",
+        )
+    )
+
+
 def clasificar_stock(cantidad: int) -> str:
     if cantidad < 0:
         raise ValueError("La cantidad de stock no puede ser negativa.")

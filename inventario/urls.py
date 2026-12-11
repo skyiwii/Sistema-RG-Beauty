@@ -1,5 +1,6 @@
-from django.urls import path
-from . import views
+from django.urls import include, path
+
+from . import api, views
 
 app_name = "inventario"
 
@@ -30,7 +31,8 @@ urlpatterns = [
     path("marcas/<int:id_marca>/editar/", views.marca_form, name="marca_editar"),
     path("marcas/<int:id_marca>/estado/", views.marca_cambiar_estado, name="marca_cambiar_estado"),
     path("marcas/<int:id_marca>/eliminar/", views.marca_eliminar, name="marca_eliminar"),
-    path("api/inventario/stock-bajo/", views.api_stock_bajo, name="api_stock_bajo"),
+    path("api/inventario/stock-bajo/", api.api_stock_bajo, name="api_stock_bajo"),
+    path("api/v1/", include("inventario.api_urls")),
     path("stock/", views.stock_lista, name="stock_lista"),
     path("stock/actual/", views.stock_actual, name="stock_actual"),
     path("movimientos/nuevo/", views.movimiento_form, name="movimiento_form"),
