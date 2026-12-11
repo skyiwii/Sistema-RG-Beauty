@@ -1194,6 +1194,70 @@ def stock_actual(request):
     return JsonResponse({"stock": cantidad_actual if cantidad_actual is not None else 0})
 
 
+@require_GET
+def api_stock_bajo(request):
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"error": "Debes iniciar sesión para consultar el inventario."},
+            status=401,
+        )
+    if (
+        not request.user.is_superuser
+        and not request.user.has_perm("inventario.view_stock")
+    ):
+        return JsonResponse(
+            {"error": "No tienes permiso para consultar el inventario."},
+            status=403,
+        )
+
+    try:
+        stocks = (
+            Stock.objects.filter(
+                producto__activo=True,
+                inventario__activo=True,
+                cantidad_actual__lte=LOW_STOCK_THRESHOLD,
+            )
+            .select_related("producto__categoria", "producto__marca", "inventario")
+            .order_by(
+                "cantidad_actual",
+                "producto__nombre",
+                "inventario__nombre",
+            )
+        )
+        results = [
+            {
+                "product": {
+                    "id": stock.producto_id,
+                    "sku": stock.producto.sku,
+                    "name": stock.producto.nombre,
+                    "category": stock.producto.categoria.nombre,
+                    "brand": stock.producto.marca.nombre,
+                },
+                "inventory": {
+                    "id": stock.inventario_id,
+                    "name": stock.inventario.nombre,
+                },
+                "quantity": stock.cantidad_actual,
+                "status": clasificar_stock(stock.cantidad_actual),
+            }
+            for stock in stocks
+        ]
+    except DatabaseError:
+        logger.exception("Error consultando la API de stock bajo")
+        return JsonResponse(
+            {"error": "No se pudo consultar el inventario."},
+            status=503,
+        )
+
+    return JsonResponse(
+        {
+            "threshold": LOW_STOCK_THRESHOLD,
+            "count": len(results),
+            "results": results,
+        }
+    )
+
+
 @login_required
 def movimiento_form(request):
     _verificar_permiso(request.user, "inventario.register_stock_movement")

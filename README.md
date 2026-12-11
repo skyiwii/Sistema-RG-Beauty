@@ -327,6 +327,18 @@ Para preparar una demostración con datos de catálogo, se puede ejecutar `pytho
 
 La clienta recibe sus credenciales y usa la aplicación normalmente; no ejecuta comandos ni necesita acceder a `/admin/`. Desde **Equipo y permisos** puede crear cuentas, asignar los roles Administradora o Asistenta y desactivarlas. Las asistentes pueden consultar el catálogo y las existencias y registrar entradas y salidas; no pueden ajustar el inventario, modificar productos ni consultar auditorías. La sección `/admin/` se reserva para mantenimiento técnico autorizado.
 
+### 7.5. API de consulta de stock bajo
+
+La aplicación ofrece una ruta JSON de solo lectura para consultar los productos con stock bajo o agotado:
+
+```text
+GET /api/inventario/stock-bajo/
+```
+
+Requiere una sesión iniciada y el permiso `inventario.view_stock`. La respuesta contiene el umbral, la cantidad de resultados y, para cada existencia, SKU, nombre, categoría, marca, bodega, cantidad y estado (`bajo` o `agotado`). Las existencias de productos o inventarios inactivos no se incluyen. Esta ruta no envía correos ni modifica datos.
+
+Las respuestas de error usan JSON: `401` si falta autenticación, `403` si falta el permiso y `503` si ocurre un error al consultar la base de datos.
+
 ---
 
 ## 8. Estructura del repositorio

@@ -1251,6 +1251,95 @@ class StockActualEndpointTests(TestCase):
         self.assertIn("error", json.loads(response.content))
 
 
+class ApiStockBajoTests(TestCase):
+    def setUp(self):
+        configure_roles()
+        user_model = get_user_model()
+        self.user = user_model.objects.create_user(
+            username="stock-api-viewer",
+            password="StrongPass#1234",
+        )
+        self.user.groups.add(Group.objects.get(name=ASSISTANT_GROUP_NAME))
+        self.inventory = Inventario.objects.create(nombre="Bodega API")
+        self.category = CategoriaProducto.objects.create(nombre="Categoría API")
+        self.brand = Marca.objects.create(nombre="Marca API")
+        self.low_product = Producto.objects.create(
+            categoria=self.category,
+            marca=self.brand,
+            sku="API-LOW",
+            nombre="Producto bajo",
+        )
+        self.empty_product = Producto.objects.create(
+            categoria=self.category,
+            marca=self.brand,
+            sku="API-EMPTY",
+            nombre="Producto agotado",
+        )
+        self.available_product = Producto.objects.create(
+            categoria=self.category,
+            marca=self.brand,
+            sku="API-AVAILABLE",
+            nombre="Producto disponible",
+        )
+        Stock.objects.filter(
+            inventario=self.inventory,
+            producto=self.low_product,
+        ).update(cantidad_actual=4)
+        Stock.objects.filter(
+            inventario=self.inventory,
+            producto=self.empty_product,
+        ).update(cantidad_actual=0)
+        Stock.objects.filter(
+            inventario=self.inventory,
+            producto=self.available_product,
+        ).update(cantidad_actual=6)
+
+    def test_api_lista_stock_bajo_y_agotado_con_detalles(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get("/api/inventario/stock-bajo/")
+
+        self.assertEqual(response.status_code, 200)
+        payload = json.loads(response.content)
+        self.assertEqual(payload["threshold"], 5)
+        self.assertEqual(payload["count"], 2)
+        self.assertEqual(
+            [
+                (item["product"]["sku"], item["quantity"], item["status"])
+                for item in payload["results"]
+            ],
+            [
+                ("API-EMPTY", 0, "agotado"),
+                ("API-LOW", 4, "bajo"),
+            ],
+        )
+        low_product = payload["results"][1]["product"]
+        self.assertEqual(low_product["category"], "Categoría API")
+        self.assertEqual(low_product["brand"], "Marca API")
+        self.assertEqual(payload["results"][1]["inventory"]["name"], "Bodega API")
+
+    def test_api_requiere_autenticacion_y_permiso_de_consulta(self):
+        anonymous_response = self.client.get("/api/inventario/stock-bajo/")
+        self.assertEqual(anonymous_response.status_code, 401)
+        self.assertIn("error", json.loads(anonymous_response.content))
+
+        user_without_permission = get_user_model().objects.create_user(
+            username="no-stock-api-permission",
+            password="StrongPass#1234",
+        )
+        self.client.force_login(user_without_permission)
+        forbidden_response = self.client.get("/api/inventario/stock-bajo/")
+        self.assertEqual(forbidden_response.status_code, 403)
+        self.assertIn("error", json.loads(forbidden_response.content))
+
+    def test_api_solo_acepta_get(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post("/api/inventario/stock-bajo/")
+
+        self.assertEqual(response.status_code, 405)
+
+
 class DashboardStockTests(TestCase):
     def setUp(self):
         configure_roles()
