@@ -38,12 +38,15 @@ La existencia de una tabla, una ruta o una pantalla no implica necesariamente qu
 | Python 3.14 | Lenguaje de programación utilizado en el entorno de desarrollo actual. |
 | Django 5.2 | Framework web para la estructura y lógica de la aplicación. |
 | MySQL | Sistema gestor de bases de datos relacional. |
+| Django ORM | Mapeo y gestión de las entidades de la base de datos mediante modelos Python. |
+| Django Axes | Protección del inicio de sesión mediante limitación de intentos fallidos. |
 | HTML | Estructura de las páginas web. |
 | CSS | Presentación y estilos de la interfaz. |
 | python-dotenv | Lectura de variables de configuración desde el archivo `.env`. |
+| WhiteNoise | Gestión y entrega de archivos estáticos. |
 | Git | Control de versiones del código fuente. |
 | GitHub | Alojamiento del repositorio y colaboración entre integrantes. |
-| MySQL Workbench | Herramienta gráfica para administrar la base de datos y ejecutar scripts SQL. |
+| MySQL Workbench | Herramienta gráfica para administrar la base de datos y consultar información. |
 
 Las versiones instaladas en el entorno local deben contrastarse con `requirements.txt`, que contiene las dependencias Python del proyecto.
 
@@ -56,9 +59,11 @@ Antes de instalar el proyecto, cada integrante debe disponer de:
 - Python instalado y accesible desde la terminal.
 - Git instalado.
 - MySQL Server en ejecución.
-- MySQL Workbench u otro cliente compatible para administrar e importar el esquema.
 - Visual Studio Code u otro editor de código.
 - Acceso al repositorio de GitHub.
+- Un navegador web actualizado.
+
+MySQL Workbench u otro cliente compatible es opcional, pero puede facilitar la creación y administración de la base de datos.
 
 Los comandos de esta documentación están escritos para Símbolo del sistema de Windows (CMD).
 
@@ -114,6 +119,8 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
+Entre las dependencias se encuentra Django Axes, utilizado para limitar los intentos fallidos de autenticación.
+
 Si la instalación falla, se debe revisar el mensaje de error, la versión de Python y las dependencias especificadas en `requirements.txt`.
 
 ---
@@ -145,15 +152,19 @@ DB_HOST=127.0.0.1
 DB_PORT=3306
 ```
 
-Significado de las variables:
+### 5.3. Variables de configuración
 
 | Variable | Descripción |
 |---|---|
+| `SECRET_KEY` | Clave secreta utilizada por Django. Debe ser privada y distinta en cada entorno. |
+| `DEBUG` | Activa o desactiva el modo de depuración. Para desarrollo local puede utilizarse `True`. |
+| `ALLOWED_HOSTS` | Lista de hosts permitidos para atender solicitudes. En desarrollo local se utilizan `127.0.0.1` y `localhost`. |
 | `DB_NAME` | Nombre de la base de datos utilizada por Django. |
 | `DB_USER` | Usuario de MySQL con permisos sobre la base de datos. |
 | `DB_PASSWORD` | Contraseña de ese usuario. |
 | `DB_HOST` | Dirección del servidor MySQL. |
 | `DB_PORT` | Puerto de conexión de MySQL; habitualmente es `3306`. |
+| `INVENTORY_API_TOKEN` | Token opcional para la autenticación de servicios externos que consulten la API de inventario. |
 | `LOW_STOCK_NOTIFICATION_EMAIL` | Opcional. Dirección que recibe avisos cuando el stock cruza desde más de 5 unidades a 5 o menos. Si queda vacía, los avisos por correo están desactivados. |
 | `EMAIL_HOST` | Opcional. Servidor SMTP; Gmail (`smtp.gmail.com`) es el predeterminado. |
 | `EMAIL_PORT` | Opcional. Puerto SMTP; `587` es el predeterminado. |
@@ -165,7 +176,13 @@ Significado de las variables:
 
 Los valores del ejemplo son orientativos. Cada integrante debe reemplazarlos por sus credenciales reales.
 
-Las alertas por correo son opcionales: si `LOW_STOCK_NOTIFICATION_EMAIL` queda vacío en `.env`, la función se desactiva y no es necesario completar los demás campos de correo. Para activarlas con Gmail, indicar el destinatario, la cuenta emisora en `EMAIL_HOST_USER`, su clave de aplicación en `EMAIL_HOST_PASSWORD` y, opcionalmente, `DEFAULT_FROM_EMAIL`. El servidor `smtp.gmail.com`, puerto `587` y TLS ya son los valores predeterminados. Google exige tener activada la verificación en dos pasos para generar una clave de aplicación; no usar la contraseña normal de Gmail ni subir estas credenciales al repositorio. El aviso se genera al bajar el stock de más de 5 unidades a 5 o menos, y no se repite por cada movimiento posterior mientras siga bajo. Si el correo falla, el movimiento de inventario se conserva y la aplicación muestra una advertencia.
+Las alertas por correo son opcionales: si `LOW_STOCK_NOTIFICATION_EMAIL` queda vacío en `.env`, la función se desactiva y no es necesario completar los demás campos de correo.
+
+Para activarlas con Gmail, indicar el destinatario, la cuenta emisora en `EMAIL_HOST_USER`, su clave de aplicación en `EMAIL_HOST_PASSWORD` y, opcionalmente, `DEFAULT_FROM_EMAIL`. El servidor `smtp.gmail.com`, puerto `587` y TLS ya son los valores predeterminados.
+
+Google exige tener activada la verificación en dos pasos para generar una clave de aplicación; no se debe utilizar la contraseña normal de Gmail ni subir estas credenciales al repositorio.
+
+El aviso se genera al bajar el stock de más de 5 unidades a 5 o menos, y no se repite por cada movimiento posterior mientras siga bajo. Si el correo falla, el movimiento de inventario se conserva y la aplicación muestra una advertencia.
 
 **Seguridad:** `.env` contiene información local y sensible. No debe subirse a GitHub. El archivo `.gitignore` debe continuar excluyéndolo, junto con `.venv/`.
 
@@ -177,22 +194,23 @@ Si se modifican las variables de entorno mientras el servidor está en ejecució
 
 ### 6.1. Archivos SQL disponibles
 
-El directorio `database/` contiene archivos relacionados con la estructura de la base de datos.
+El directorio `database/` contiene archivos relacionados con la estructura de la base de datos y etapas anteriores del desarrollo.
 
-| Archivo | Propósito | Uso recomendado |
+| Archivo | Propósito | Uso |
 |---|---|---|
-| `database/esquema_negocio_rg_beauty.sql` | Esquema de las tablas de negocio de RG Beauty. | Archivo principal para instalar la estructura de negocio en una base nueva o de prueba. |
-| `database/Base_De_Datos_RG_Beauty.sql` | Volcado SQL original de la base de datos. | Archivo de referencia; no utilizar como instalación rutinaria sin revisar sus instrucciones. |
+| `database/esquema_negocio_rg_beauty.sql` | Esquema de las tablas de negocio de RG Beauty. | Referencia de la estructura de datos utilizada durante etapas iniciales. |
+| `database/Base_De_Datos_RG_Beauty.sql` | Volcado SQL original de la base de datos. | Archivo histórico de referencia; no forma parte del procedimiento normal de instalación. |
 
-El archivo `esquema_negocio_rg_beauty.sql` está destinado a crear las tablas de negocio y sus relaciones, sin incluir las tablas internas de Django que administra el sistema de migraciones del framework.
+**Importante:** los archivos SQL no son necesarios para instalar una copia nueva del sistema. La estructura de la base de datos se genera mediante las migraciones de Django.
 
-El volcado original puede contener instrucciones `DROP TABLE IF EXISTS` y definiciones de tablas internas. Por ello, **no debe ejecutarse sobre una base que contenga información que se quiera conservar**.
+No se deben importar estos archivos SQL durante una instalación normal, ya que pueden contener definiciones de tablas anteriores o instrucciones que no corresponden al estado actual del proyecto.
 
 ### 6.2. Entidades del modelo de negocio
 
-El esquema de negocio contiene 31 tablas y contempla las siguientes áreas:
+El esquema de negocio utilizado durante las etapas iniciales contiene 31 tablas y contempla las siguientes áreas:
 
 **Productos y catálogo**
+
 - `producto`
 - `categoria_producto`
 - `marca`
@@ -201,6 +219,7 @@ El esquema de negocio contiene 31 tablas y contempla las siguientes áreas:
 - `favorito`
 
 **Inventario y movimientos**
+
 - `inventario`
 - `stock`
 - `movimiento_inventario`
@@ -208,12 +227,14 @@ El esquema de negocio contiene 31 tablas y contempla las siguientes áreas:
 - `tipo_movimiento`
 
 **Ventas y pagos**
+
 - `venta`
 - `detalle_venta`
 - `estado_venta`
 - `metodo_pago`
 
 **Clientes y datos personales**
+
 - `cliente`
 - `persona`
 - `direccion`
@@ -221,6 +242,7 @@ El esquema de negocio contiene 31 tablas y contempla las siguientes áreas:
 - `region`
 
 **Servicios y reservas**
+
 - `servicio`
 - `categoria_servicio`
 - `reserva`
@@ -229,58 +251,86 @@ El esquema de negocio contiene 31 tablas y contempla las siguientes áreas:
 - `horario_usuario`
 
 **Autenticación y autorización**
+
 - Usuarios: modelo de autenticación de Django.
 - Roles: grupos de Django.
 - Permisos: permisos estándar y personalizados de Django.
 - Nombre, apellidos y correo del equipo se guardan directamente en la cuenta Django.
 - `persona` se conserva como tabla de datos de clientes y direcciones; ya no se usa como perfil de las cuentas del equipo.
 
-El archivo SQL de negocio aún contiene las tablas heredadas de usuarios y roles para facilitar la actualización de bases antiguas. La migración `0007_use_django_accounts` transfiere sus referencias y asignaciones a Django y elimina esas tablas. La migración `0008_account_access_history` conserva la tabla `persona` porque clientes y direcciones dependen de ella, pero elimina su vínculo de perfil con las cuentas del equipo. Las tablas `venta`, `reserva` y `horario_usuario` conservan sus relaciones con la cuenta de Django.
+El modelo SQL histórico contiene referencias a estructuras heredadas de usuarios y roles. Las migraciones `0007_use_django_accounts` y `0008_account_access_history` corresponden a la transición hacia el sistema de cuentas de Django y la conservación de los datos de personas utilizados por clientes y direcciones.
 
-Los nombres anteriores describen las entidades del modelo SQL. No implican que todos los formularios, operaciones CRUD, servicios o procesos asociados estén terminados en Django.
+Los nombres anteriores describen las entidades del modelo SQL histórico. No implican que todos los formularios, operaciones CRUD, servicios o procesos asociados estén terminados en Django.
 
-### 6.3. Crear e importar la base de datos
+### 6.3. Crear la base de datos
 
 Para preparar una instalación nueva:
 
 1. Comprobar que MySQL Server esté iniciado.
-2. Abrir MySQL Workbench y conectarse al servidor local.
-3. Abrir el archivo `database/esquema_negocio_rg_beauty.sql`.
-4. Revisar que el encabezado utilice la base `rg_beauty`.
-5. Ejecutar el script completo sobre una base nueva o destinada a pruebas.
-6. Actualizar la lista de esquemas y comprobar que aparecen las tablas de negocio.
+2. Abrir MySQL Workbench o conectarse a MySQL desde una terminal.
+3. Crear una base de datos vacía llamada `rg_beauty`.
+4. Comprobar que la base de datos se haya creado correctamente.
+5. Verificar que las credenciales configuradas en `.env` correspondan a esa base de datos.
 
-El script de instalación contiene instrucciones para seleccionar el esquema `rg_beauty`. Si se necesita utilizar otro nombre de base de datos, se debe modificar de forma coherente el nombre del esquema en el script y en el archivo `.env` antes de ejecutarlo.
+También se puede crear desde una terminal de MySQL:
 
-No se deben importar ambos archivos SQL uno después del otro. El archivo de esquema de negocio es el procedimiento recomendado para preparar la estructura de las tablas de RG Beauty.
-
-Las imágenes de productos se guardan como archivos bajo `MEDIA_ROOT` (por defecto, la carpeta `media/` del proyecto); la base de datos conserva la ruta en `producto_imagen`. En una instalación desplegada, el responsable técnico debe configurar el servidor para servir y respaldar también esa carpeta.
-
-**Precaución:** no ejecutar scripts de instalación repetidamente sobre una base con información existente. Antes de importar un esquema, comprobar el destino seleccionado en MySQL Workbench.
-
-### 6.4. Tablas internas de Django
-
-Django utiliza sus propias tablas para funciones del framework, como usuarios de autenticación, permisos, sesiones y administración.
-
-Estas tablas son diferentes de las entidades de negocio del sistema, aunque ambas se encuentren en la misma base de datos.
-
-En una instalación nueva, las tablas internas de Django se crean mediante el sistema de migraciones del framework. Por ese motivo, el esquema de negocio no debe sustituirse por un volcado que intente recrear todas las tablas internas.
-
-### 6.5. Migraciones y cambios en el modelo
-
-El proyecto incluye migraciones para las tablas del inventario y usa Django ORM para acceder a ellas. Primero se debe importar el esquema de negocio indicado arriba y configurar la conexión. Como ese esquema ya contiene algunas tablas del inventario, se debe marcar la migración inicial como aplicada si sus tablas ya existen:
-
-```cmd
-python manage.py migrate --fake-initial
+```sql
+CREATE DATABASE rg_beauty
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
 ```
 
-Después, Django ejecutará las migraciones restantes, incluida la actualización de `stock`, el traspaso de usuarios y roles heredados a Django, y el historial de accesos. Al terminar, la tabla de negocio `usuario` ya no debe existir; la tabla `persona` permanece para no romper los datos de clientes y direcciones. Para cuentas antiguas solo puede recuperarse el último acceso que Django ya conocía; los registros completos de inicio y cierre comienzan después de aplicar la migración. Las claves de sesión se guardan como hashes. En bases de datos que ya tienen migraciones aplicadas, basta con ejecutar `python manage.py migrate`. Antes de migrar una base con información importante, hacer una copia de seguridad. No se deben importar nuevamente los scripts SQL sobre una base que ya contiene datos.
+La base de datos debe estar vacía antes de aplicar las migraciones en una instalación nueva.
+
+**No es necesario importar manualmente un archivo SQL.** Django utiliza su sistema de migraciones para crear las tablas necesarias a partir de las aplicaciones y modelos registrados en el proyecto.
+
+Si se utiliza un nombre de base de datos diferente, se debe configurar el mismo nombre en `DB_NAME` dentro del archivo `.env`.
+
+### 6.4. Tablas y migraciones de Django
+
+Django utiliza su sistema de migraciones para administrar la estructura de la base de datos.
+
+Las migraciones permiten registrar y aplicar cambios en los modelos, crear tablas, establecer relaciones y modificar estructuras existentes sin tener que ejecutar manualmente un esquema SQL completo.
+
+El comando:
+
+```cmd
+python manage.py migrate
+```
+
+aplica las migraciones pendientes de las aplicaciones registradas en el proyecto.
+
+En una instalación nueva, este procedimiento crea las tablas internas de Django y las tablas correspondientes a las aplicaciones del sistema.
+
+Para consultar el estado de las migraciones:
+
+```cmd
+python manage.py showmigrations
+```
+
+### 6.5. Consideraciones sobre la base de datos
+
+El proyecto utiliza Django ORM para interactuar con los datos mediante modelos Python, en lugar de depender de consultas SQL escritas directamente para cada operación.
+
+Los cambios estructurales realizados en los modelos deben acompañarse de las migraciones correspondientes. De esta manera, las instalaciones nuevas y las bases de datos existentes pueden actualizarse mediante el mismo mecanismo.
+
+Cuando se reciban actualizaciones del repositorio que incorporen nuevas migraciones, ejecutar:
+
+```cmd
+python manage.py migrate
+```
+
+No se deben eliminar migraciones existentes para solucionar errores de instalación sin revisar previamente su impacto en la base de datos.
+
+Antes de aplicar cambios estructurales sobre una base de datos con información importante, se recomienda realizar una copia de seguridad.
+
+Las imágenes de productos se guardan como archivos bajo `MEDIA_ROOT` (por defecto, la carpeta `media/` del proyecto); la base de datos conserva la ruta en `producto_imagen`. En una instalación desplegada, el responsable técnico debe configurar el servidor para servir y respaldar también esa carpeta.
 
 ---
 
 ## 7. Verificar la instalación y ejecutar el sistema
 
-Después de configurar `.env`, instalar las dependencias y preparar la base de datos, ejecutar las siguientes comprobaciones desde la carpeta que contiene `manage.py`.
+Después de configurar `.env`, instalar las dependencias y crear la base de datos vacía, ejecutar las siguientes comprobaciones desde la carpeta que contiene `manage.py`.
 
 ### 7.1. Comprobar la configuración de Django
 
@@ -290,7 +340,23 @@ python manage.py check
 
 Este comando revisa aspectos de la configuración de Django. Un resultado satisfactorio no garantiza por sí solo que todas las funciones de negocio estén implementadas.
 
-### 7.2. Comprobar la conexión a MySQL
+### 7.2. Aplicar las migraciones
+
+Ejecutar:
+
+```cmd
+python manage.py migrate
+```
+
+Este comando crea las tablas necesarias y aplica las migraciones pendientes del proyecto.
+
+Para comprobar su estado:
+
+```cmd
+python manage.py showmigrations
+```
+
+### 7.3. Comprobar la conexión a MySQL
 
 ```cmd
 python manage.py shell -c "from django.db import connection; connection.ensure_connection(); print('Conexión a MySQL correcta')"
@@ -304,10 +370,43 @@ Si aparece un error, revisar:
 - Que el usuario tenga permisos suficientes.
 - Que el host y el puerto coincidan con la configuración local.
 
-### 7.3. Ejecutar el servidor de desarrollo
+### 7.4. Preparación inicial de cuentas
 
-Como el proyecto usa el almacenamiento de manifiesto de WhiteNoise, primero
-genera o actualiza los archivos estáticos:
+En una instalación nueva, el personal técnico debe ejecutar una sola vez:
+
+```cmd
+python manage.py setup_inventory
+```
+
+El comando prepara los roles Administradora y Asistenta, configura los elementos iniciales del inventario y solicita por terminal los datos necesarios para crear la cuenta Administradora inicial cuando todavía no existe una cuenta activa.
+
+Durante el procedimiento se solicitan los datos de acceso correspondientes.
+
+**Guardar las credenciales generadas**, ya que serán necesarias para iniciar sesión en la aplicación.
+
+El comando puede ejecutarse nuevamente sin duplicar la cuenta Administradora activa ni los datos iniciales, de acuerdo con su implementación.
+
+No es necesario ejecutar este procedimiento en el uso diario del sistema una vez completada la instalación inicial.
+
+La cuenta Administradora permite acceder a las funcionalidades correspondientes a su rol y administrar el sistema según los permisos definidos. Esta cuenta es independiente de la cuenta de superusuario técnico de Django Admin.
+
+Para preparar una demostración con datos de catálogo, se puede ejecutar:
+
+```cmd
+python manage.py cargar_datos_ejemplo
+```
+
+Este comando agrega categorías, marcas y productos de ejemplo para probar las funcionalidades del módulo de inventario. La carga es opcional y puede repetirse sin duplicar los registros preparados por el comando.
+
+La clienta recibe sus credenciales y utiliza la aplicación normalmente; no necesita ejecutar comandos ni acceder a `/admin/`.
+
+Desde **Equipo y permisos** puede crear cuentas, asignar los roles Administradora o Asistenta y desactivarlas.
+
+Las asistentes pueden consultar el catálogo y las existencias y registrar entradas y salidas; no pueden ajustar el inventario, modificar productos ni consultar auditorías. La sección `/admin/` se reserva para mantenimiento técnico autorizado.
+
+### 7.5. Ejecutar el servidor de desarrollo
+
+Como el proyecto utiliza el almacenamiento de manifiesto de WhiteNoise, primero genera o actualiza los archivos estáticos:
 
 ```cmd
 python manage.py collectstatic --noinput
@@ -330,15 +429,7 @@ La disponibilidad de una ruta depende de las URL y vistas implementadas en la ve
 
 Para detener el servidor, presionar `Ctrl + C` en la terminal.
 
-### 7.4. Preparación inicial de cuentas
-
-En una instalación nueva, el personal técnico aplica las migraciones y ejecuta una sola vez `python manage.py setup_inventory`. El comando prepara los roles y el inventario inicial, y solicita por terminal el usuario, correo y contraseña de la dueña. La cuenta creada es Administradora de la aplicación, no superusuario ni miembro de Django Admin.
-
-Para preparar una demostración con datos de catálogo, se puede ejecutar `python manage.py cargar_datos_ejemplo`. El comando agrega tres categorías, tres marcas y tres productos de ejemplo, y puede repetirse sin duplicarlos.
-
-La clienta recibe sus credenciales y usa la aplicación normalmente; no ejecuta comandos ni necesita acceder a `/admin/`. Desde **Equipo y permisos** puede crear cuentas, asignar los roles Administradora o Asistenta y desactivarlas. Las asistentes pueden consultar el catálogo y las existencias y registrar entradas y salidas; no pueden ajustar el inventario, modificar productos ni consultar auditorías. La sección `/admin/` se reserva para mantenimiento técnico autorizado.
-
-### 7.5. API de consulta de inventario
+### 7.6. API de consulta de inventario
 
 La API es de solo lectura y usa JSON. Sus endpoints versionados son:
 
@@ -351,9 +442,31 @@ La API es de solo lectura y usa JSON. Sus endpoints versionados son:
 
 Las listas están paginadas: `page` empieza en 1 y `page_size` acepta valores entre 1 y 100 (predeterminado: 25). Las respuestas incluyen `count`, información de la página y `results`. El endpoint de stock bajo también incluye `threshold`. Los productos e inventarios inactivos no se exponen.
 
-Para consultar se requiere una sesión iniciada y el permiso correspondiente (`inventario.view_producto` o `inventario.view_stock`). Un servicio externo puede autenticarse con un token Bearer compartido. Para habilitarlo, genera un secreto con `python -c "import secrets; print(secrets.token_urlsafe(32))"` y guárdalo como `INVENTORY_API_TOKEN` en `.env`; envíalo en el encabezado `Authorization: Bearer <token>`. Mantén ese token secreto y usa HTTPS al exponer el sistema fuera del equipo local. Las respuestas incluyen `Cache-Control: no-store`.
+Para consultar se requiere una sesión iniciada y el permiso correspondiente (`inventario.view_producto` o `inventario.view_stock`). Un servicio externo puede autenticarse con un token Bearer compartido.
 
-Los errores usan JSON: `400` para filtros o paginación inválidos, `401` si falta autenticación, `403` si la cuenta no tiene permiso, `404` para un producto o página inexistente y `503` si no se puede consultar la base de datos. Los endpoints no permiten crear, editar ni borrar registros.
+Para habilitarlo, genera un secreto con:
+
+```cmd
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Guarda el resultado como `INVENTORY_API_TOKEN` en `.env` y envíalo en el encabezado:
+
+```http
+Authorization: Bearer <token>
+```
+
+Mantén ese token secreto y utiliza HTTPS al exponer el sistema fuera del equipo local. Las respuestas incluyen `Cache-Control: no-store`.
+
+Los errores usan JSON:
+
+- `400`: filtros o paginación inválidos.
+- `401`: falta autenticación.
+- `403`: la cuenta no tiene permiso.
+- `404`: producto o página inexistente.
+- `503`: no se puede consultar la base de datos.
+
+Los endpoints no permiten crear, editar ni borrar registros.
 
 Se conserva `GET /api/inventario/stock-bajo/` como ruta de compatibilidad para consumidores existentes. La API y la tabla de alertas de Inicio comparten la misma consulta de existencias; el aviso por correo sigue siendo un envío interno al cruzar el umbral, no una petición HTTP a la propia API.
 
@@ -375,7 +488,7 @@ Sistema-RG-Beauty/
 │   ├── api_urls.py
 │   ├── serializers.py
 │   ├── views.py
-│   ├── ...
+│   └── ...
 ├── templates/
 │   ├── components/
 │   ├── registration/
@@ -414,7 +527,7 @@ Esta representación muestra la organización principal; pueden existir archivos
 | `static/css/` | Hojas de estilo. |
 | `static/js/` | Archivos JavaScript estáticos. |
 | `static/img/` | Imágenes utilizadas por la interfaz. |
-| `database/` | Scripts SQL y documentación relacionada con el modelo de datos. |
+| `database/` | Scripts SQL históricos y documentación relacionada con el modelo de datos. |
 | `.env.example` | Plantilla de variables de entorno sin credenciales personales. |
 | `requirements.txt` | Dependencias Python necesarias para instalar el proyecto. |
 | `manage.py` | Punto de entrada para ejecutar comandos administrativos de Django. |
@@ -472,7 +585,7 @@ Esta distribución es orientativa. Debe adaptarse a los acuerdos del equipo y a 
 
 ### 10.1. Reglas de coordinación
 
-- Revisar el esquema SQL antes de crear o modificar tablas.
+- Revisar los modelos y las migraciones antes de crear o modificar tablas.
 - No duplicar entidades que ya existan en el modelo compartido.
 - Acordar las relaciones y los nombres de campos antes de implementar funcionalidades dependientes.
 - Coordinar cambios que afecten a varias áreas.
@@ -567,17 +680,70 @@ Después, crear un Pull Request en GitHub para revisar los cambios antes de inco
 
 ## 12. Seguridad y manejo de información sensible
 
-El repositorio debe contener el código fuente y la configuración de ejemplo, pero no los secretos de cada entorno.
+El proyecto incorpora medidas de seguridad destinadas a proteger las cuentas, controlar el acceso a las funcionalidades y reducir algunos riesgos asociados al uso de la aplicación.
 
-Se deben cumplir las siguientes reglas:
+### 12.1. Protección de credenciales
 
 - No subir el archivo `.env`.
 - No escribir contraseñas reales en el código fuente ni en el README.
 - No compartir credenciales de MySQL mediante commits.
-- No importar scripts destructivos sobre bases con información importante.
+- No publicar tokens de autenticación de la API.
+- Utilizar claves de aplicación para los servicios SMTP que lo requieran.
 - Limitar los permisos de las cuentas de MySQL según las necesidades de cada entorno.
-- Validar los permisos de acceso a las operaciones de negocio.
-- Revisar los cambios antes de publicarlos en GitHub.
+
+Django utiliza su sistema de autenticación para gestionar las cuentas y almacenar las contraseñas mediante mecanismos de hash, en lugar de conservarlas como texto plano.
+
+### 12.2. Protección del inicio de sesión
+
+El proyecto utiliza Django Axes para limitar los intentos fallidos de autenticación.
+
+La configuración implementada establece:
+
+| Parámetro | Configuración |
+|---|---|
+| Límite de intentos fallidos | 5 intentos |
+| Tiempo de bloqueo | 15 minutos |
+| Identificador de bloqueo | Nombre de usuario |
+| Restablecimiento tras autenticación correcta | Activado |
+| Respuesta de bloqueo | HTTP 429 |
+
+El bloqueo se aplica a la cuenta asociada al nombre de usuario, evitando que los intentos fallidos de una cuenta provoquen el bloqueo de otras cuentas que utilicen la misma dirección IP.
+
+La funcionalidad fue comprobada mediante intentos de autenticación fallidos, verificación del bloqueo y posterior recuperación del acceso una vez transcurrido el período configurado.
+
+### 12.3. Control de acceso y permisos
+
+El sistema utiliza autenticación y permisos de Django para controlar las operaciones disponibles según el rol de cada cuenta.
+
+Las vistas restringidas verifican los permisos antes de permitir operaciones administrativas o de modificación del inventario.
+
+Las restricciones también se aplican al acceder directamente a las URL, no solamente mediante la visibilidad de los enlaces de navegación.
+
+### 12.4. Protección de formularios y solicitudes
+
+El proyecto utiliza el mecanismo de protección CSRF de Django para los formularios y solicitudes que modifican información.
+
+Las operaciones que requieren autenticación también se encuentran protegidas mediante los mecanismos de control de acceso correspondientes.
+
+### 12.5. Protección de la API
+
+La API de inventario es de consulta y utiliza autenticación mediante sesión o token Bearer, junto con permisos para las operaciones correspondientes.
+
+También incorpora validación de parámetros, límites de paginación y encabezados `Cache-Control: no-store` para evitar el almacenamiento en caché de sus respuestas.
+
+### 12.6. Medidas pendientes para producción
+
+La configuración local utiliza HTTP para facilitar el desarrollo y las pruebas. Antes de desplegar el sistema en un servidor público, se deben configurar medidas adicionales, entre ellas:
+
+- HTTPS mediante un certificado válido.
+- Cookies de sesión y CSRF con atributos `Secure`.
+- Configuración de HSTS cuando el entorno HTTPS esté correctamente preparado.
+- Revisión de `DEBUG` y `ALLOWED_HOSTS`.
+- Protección adicional de los secretos y credenciales del entorno de producción.
+- Evaluación de políticas de seguridad de contenido y límites de solicitudes.
+- Revisión de los mecanismos de rotación y administración de los tokens de la API.
+
+Las medidas descritas corresponden a la implementación y las comprobaciones realizadas durante el desarrollo. No representan una certificación de seguridad, una auditoría profesional ni una garantía de ausencia de vulnerabilidades.
 
 Si una contraseña o credencial se publica accidentalmente, no basta con eliminarla del último commit: se debe cambiar o revocar la credencial afectada y revisar el historial cuando corresponda.
 
@@ -603,29 +769,43 @@ Comprobar que exista `.venv` y que el comando se ejecute desde la carpeta raíz 
 .venv\Scripts\activate.bat
 ```
 
-Si no existe el entorno virtual, crearlo nuevamente con `python -m venv .venv`.
+Si no existe el entorno virtual, crearlo nuevamente con:
+
+```cmd
+python -m venv .venv
+```
 
 ### 13.3. No se puede conectar a MySQL
 
 Comprobar el servicio MySQL, el nombre de la base de datos y las variables del archivo `.env`. También se deben verificar los permisos del usuario y el puerto configurado.
 
-### 13.4. Error al importar el SQL
+### 13.4. Error al aplicar migraciones
 
-Antes de ejecutar un script:
+Comprobar qué migraciones están aplicadas y revisar el mensaje de error de Django.
 
-- Confirmar que se seleccionó el archivo correcto.
-- Comprobar el esquema de destino.
-- Verificar que el archivo se encuentre completo.
-- Revisar el mensaje exacto de MySQL Workbench.
-- No ejecutar el volcado original sobre una base que contenga información que se quiera conservar.
-
-### 13.5. Error al ejecutar migraciones
-
-Comprobar qué migraciones están aplicadas y si existen tablas previas con nombres que Django intenta crear.
+En una instalación nueva, verificar que la base de datos esté vacía y que las credenciales de conexión sean correctas.
 
 No se deben borrar tablas ni marcar migraciones como aplicadas para ocultar un error sin entender primero la diferencia entre el estado de la base de datos y el estado de las migraciones.
 
-### 13.6. El servidor inicia, pero una función no trabaja
+Tampoco se deben importar archivos SQL históricos sobre una base que ya contiene información.
+
+### 13.5. Error al enviar notificaciones por correo
+
+Comprobar que las variables SMTP estén configuradas correctamente en `.env`.
+
+Si se utiliza Gmail, verificar que la cuenta tenga habilitada la verificación en dos pasos y que se haya generado una clave de aplicación.
+
+Si `LOW_STOCK_NOTIFICATION_EMAIL` está vacío, las notificaciones por correo se encuentran desactivadas.
+
+### 13.6. Error al iniciar sesión o cuenta bloqueada
+
+Si se alcanza el límite de intentos fallidos, Django Axes bloquea temporalmente el acceso a la cuenta.
+
+Con la configuración actual, el bloqueo dura 15 minutos. Una vez transcurrido ese período, se puede intentar iniciar sesión nuevamente.
+
+Si el problema persiste, revisar la configuración de Axes y los registros de autenticación.
+
+### 13.7. El servidor inicia, pero una función no trabaja
 
 Que `runserver` inicie correctamente no garantiza que todas las operaciones estén implementadas. Revisar las URL, las vistas, las plantillas, los modelos, la conexión a la base de datos y las pruebas correspondientes.
 
@@ -653,16 +833,22 @@ python -m pip install -r requirements.txt
 python manage.py check
 ```
 
+**Aplicar migraciones de Django:**
+
+```cmd
+python manage.py migrate
+```
+
+**Consultar el estado de las migraciones:**
+
+```cmd
+python manage.py showmigrations
+```
+
 **Comprobar la conexión a MySQL:**
 
 ```cmd
 python manage.py shell -c "from django.db import connection; connection.ensure_connection(); print('Conexión a MySQL correcta')"
-```
-
-**Aplicar migraciones de Django en una instalación preparada:**
-
-```cmd
-python manage.py migrate
 ```
 
 **Preparar una instalación nueva (después de las migraciones):**
@@ -671,12 +857,26 @@ python manage.py migrate
 python manage.py setup_inventory
 ```
 
-El comando configura los roles **Administradora** y **Asistenta**, prepara un inventario activo y los tipos de movimiento necesarios y, si aún no existe una Administradora activa, solicita las credenciales para crear la cuenta de la dueña. Es idempotente para los datos iniciales: volver a ejecutarlo conserva la cuenta Administradora activa y actualiza la configuración base. Debe ejecutarlo el instalador o personal técnico, no la clienta.
+El comando configura los roles **Administradora** y **Asistenta**, prepara un inventario activo y los tipos de movimiento necesarios y, si aún no existe una Administradora activa, solicita las credenciales para crear la cuenta de la dueña.
+
+Es idempotente para los datos iniciales: volver a ejecutarlo conserva la cuenta Administradora activa y actualiza la configuración base. Debe ejecutarlo el instalador o personal técnico, no la clienta.
+
+**Cargar datos de demostración (opcional):**
+
+```cmd
+python manage.py cargar_datos_ejemplo
+```
 
 **Ejecutar las pruebas del módulo:**
 
 ```cmd
 python manage.py test inventario.tests
+```
+
+**Actualizar los archivos estáticos:**
+
+```cmd
+python manage.py collectstatic --noinput
 ```
 
 **Iniciar el servidor local:**
@@ -703,7 +903,7 @@ git branch
 
 Antes de incorporar nuevas funcionalidades, el equipo debe mantener una referencia común del esquema de datos, los modelos y las responsabilidades de cada módulo.
 
-Los cambios que afecten a la estructura de MySQL deben coordinarse y documentarse. Si se modifica el esquema, el equipo debe actualizar el SQL compartido y verificar que las instalaciones nuevas puedan reproducir la estructura esperada.
+Los cambios que afecten a la estructura de MySQL deben coordinarse y documentarse. Cuando se modifiquen los modelos Django, se deben generar y conservar las migraciones correspondientes para que los demás integrantes puedan aplicar los cambios mediante `python manage.py migrate`.
 
 La implementación de una funcionalidad debe incluir las validaciones y pruebas necesarias, no solamente los elementos visuales de la interfaz.
 
@@ -719,25 +919,27 @@ El README debe actualizarse cuando se produzcan cambios relevantes en:
 
 - Las dependencias y versiones utilizadas.
 - La configuración de entorno.
-- El esquema SQL compartido.
+- Los modelos y las migraciones.
 - La estructura del proyecto.
 - Los procedimientos de instalación.
 - Las responsabilidades de los módulos.
 - Las funcionalidades implementadas.
 - Los procedimientos de pruebas y despliegue.
+- Las medidas de seguridad incorporadas.
 
 La documentación debe describir el estado real del repositorio. Si una instrucción deja de ser válida o una funcionalidad cambia, se debe corregir el README en el mismo ciclo de trabajo en que se incorpora el cambio.
 
 Este documento es la referencia inicial para instalar el proyecto y comprender su organización. Las decisiones técnicas específicas que todavía no estén implementadas deben acordarse y registrarse a medida que avance el desarrollo.
 
+---
 
 ## Implementación Integrante 2: CRUD de productos
 
-Se agregó la funcionalidad de productos sobre las tablas MySQL existentes (`producto`, `categoria_producto`, `marca` y `producto_precio`). Los modelos Django se mantienen sincronizados con esas tablas mediante migraciones; al importar un esquema que ya las contiene se debe seguir el procedimiento `migrate --fake-initial` de la sección 6.5.
+Se agregó la funcionalidad de productos sobre los modelos y las tablas correspondientes del sistema (`producto`, `categoria_producto`, `marca` y `producto_precio`). Los modelos Django se mantienen sincronizados con la estructura de la base de datos mediante el sistema de migraciones del proyecto.
 
 ### Archivos implementados/modificados
 
-- `inventario/models.py`: modelos Django mapeados a las tablas existentes.
+- `inventario/models.py`: modelos Django mapeados a las tablas de negocio.
 - `inventario/forms.py`: formulario con campos obligatorios, precio no negativo y validación de SKU duplicado.
 - `inventario/image_processing.py`: recorte de imágenes en proporción 4:3 usando el zoom y posición elegidos.
 - `inventario/models.py`: modelo de imagen principal vinculado a la tabla de negocio `producto_imagen`.
@@ -757,9 +959,12 @@ Al retirar definitivamente un producto se oculta del catálogo operativo y se im
 
 1. Configurar las variables `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` y `DB_PORT` en `.env` (no subir ese archivo a Git).
 2. Instalar dependencias con `python -m pip install -r requirements.txt`.
-3. Ejecutar `python manage.py check`.
-4. Ejecutar `python manage.py runserver`.
-5. Iniciar sesión y abrir `/productos/`.
-6. Verificar que existan categorías activas y marcas activas para poder registrar un producto.
+3. Crear una base de datos MySQL vacía para la instalación nueva.
+4. Ejecutar `python manage.py check`.
+5. Ejecutar `python manage.py migrate`.
+6. Ejecutar `python manage.py setup_inventory` si todavía no se ha preparado la instalación inicial.
+7. Ejecutar `python manage.py runserver`.
+8. Iniciar sesión y abrir `/productos/`.
+9. Verificar que existan categorías activas y marcas activas para poder registrar un producto.
 
 La conexión a la base real depende de las credenciales configuradas en `.env`.
